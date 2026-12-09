@@ -33,24 +33,27 @@ export default function Home() {
         </div>
 
         <div className="flex w-full animate-[fadeUp_0.8s_ease-out] flex-col gap-4 px-6 sm:w-auto sm:flex-row sm:px-0">
-          <Link href="/register" className="w-full sm:w-auto">
+          <Link href="/descargar" className="w-full sm:w-auto">
             <Button
               size="xl"
               className="h-14 w-full border-2 border-purple-700 bg-purple-700 text-lg font-bold text-white hover:bg-purple-800"
             >
-              Crear mi cuenta
+              Descargar TocadApp
             </Button>
           </Link>
 
-          <Link href="#caracteristicas" className="w-full sm:w-auto">
+          <Link href="/register" className="w-full sm:w-auto">
             <Button
               size="xl"
               className="h-14 w-full border-2 border-white bg-black text-lg font-bold text-white hover:bg-neutral-900"
             >
-              Conocer TocadApp
+              Crear mi cuenta
             </Button>
           </Link>
         </div>
+        <p className="text-center text-sm text-zinc-400">
+          Disponible para iPhone y Android · 7 días gratis
+        </p>
       </main>
 
       <section
