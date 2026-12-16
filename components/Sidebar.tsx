@@ -50,6 +50,8 @@ const subscriptionsAdminItem: MenuItem = {
   href: "/dashboard/admin/subscriptions",
 };
 
+const metricsAdminItem: MenuItem = { name: "Métricas", icon: LayoutDashboard, href: "/dashboard/admin/metrics" };
+
 const accountingAdminItem: MenuItem = {
   name: "Contabilidad",
   icon: DollarSign,
@@ -133,7 +135,7 @@ export function Sidebar() {
   const menuItems = [
     ...baseMenuItems,
     ...(isLeader ? [contactosItem] : []),
-    ...(currentUser?.role === "admin" ? [subscriptionsAdminItem, accountingAdminItem] : []),
+    ...(currentUser?.role === "admin" ? [metricsAdminItem, subscriptionsAdminItem, accountingAdminItem] : []),
   ];
 
   const handleLogout = () => {
