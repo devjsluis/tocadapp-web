@@ -1,32 +1,138 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 
-type Metrics = { internalFieldAvailable: boolean; total: number; verified: number; internal: number; trial: number; trialExpired: number; manual: number; noAccess: number; paidCandidates: number; candidatesWithPayment: number; monthlyCandidates: number; yearlyCandidates: number; canceled: number; activated: number; five: number; trialActivated: number; paidActivatedCandidates: number; gigTotal: number; distribution: number[]; today: number; week: number; month: number; daily: { day: string; total: number }[] };
-const goals = [5, 10, 25, 50, 100, 250, 350, 750, 1500];
-function Metric({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return <Card className="border-zinc-800 bg-zinc-900 p-5 text-white"><p className="text-sm text-zinc-400">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p>{detail && <p className="mt-2 text-xs text-zinc-500">{detail}</p>}</Card>;
+type Metrics = {
+  total: number;
+  verified: number;
+  trial: number;
+  trialExpired: number;
+  manual: number;
+  noAccess: number;
+  paidCandidates: number;
+  activated: number;
+  five: number;
+  trialActivated: number;
+  gigTotal: number;
+  distribution: number[];
+  daily: { day: string; total: number }[];
+};
+
+function Metric({ label, value, detail }: { label: string; value: number; detail?: string }) {
+  return (
+    <Card className="gap-0 border-zinc-800 bg-zinc-900 p-5 text-white">
+      <p className="text-sm text-zinc-400">{label}</p>
+      <p className="mt-2 text-3xl font-bold">{value}</p>
+      {detail && <p className="mt-2 text-xs text-zinc-500">{detail}</p>}
+    </Card>
+  );
 }
+
 export default function MetricsPage() {
   const [period, setPeriod] = useState("30");
   const [data, setData] = useState<Metrics | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { const controller = new AbortController();
-    api.get<Metrics>("/admin/metrics", { params: { period }, signal: controller.signal }).then(r => setData(r.data)).catch(() => { if (!controller.signal.aborted) setError("No se pudieron cargar las métricas. Verifica tus permisos o intenta de nuevo."); });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get<Metrics>("/admin/metrics", { params: { period }, signal: controller.signal })
+      .then(response => setData(response.data))
+      .catch(() => {
+        if (!controller.signal.aborted) setError("No se pudieron cargar las métricas. Verifica tus permisos o intenta de nuevo.");
+      });
     return () => controller.abort();
   }, [period]);
-  return <div className="mx-auto max-w-7xl space-y-8">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-widest text-purple-400">Administración</p><h1 className="mt-1 text-3xl font-bold">Métricas de negocio</h1><p className="mt-2 text-sm text-zinc-400">Adquisición, acceso y activación de TocadApp</p></div><label className="text-sm text-zinc-400">Registros diarios <select value={period} onChange={e => { setError(""); setData(null); setPeriod(e.target.value); }} className="ml-2 rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-white"><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Desde el inicio</option></select></label></header>
-    {error && <p role="alert" className="text-red-300">{error}</p>}{!data && !error && <p role="status" className="text-zinc-400">Cargando métricas…</p>}
-    {data && <>
-      <div className="rounded-xl border border-amber-800 bg-amber-950/30 p-4 text-sm text-amber-100">Las cifras comerciales son parciales: falta verificar cuentas internas, compras de prueba y cobros reales de todos los proveedores. {data.internalFieldAvailable ? "La identificación interna requiere revisión de las cuentas existentes." : "La identificación de cuentas internas aún no está disponible en la base de datos."}</div>
-      <section><h2 className="mb-4 text-xl font-semibold">Progreso comercial</h2><div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-400"><p><strong className="text-zinc-200">Cobertura por proveedor:</strong> Stripe registra pagos positivos, pero no conserva aquí el modo real o de prueba. Apple identifica Production y Sandbox, pero no conserva la procedencia del precio. Google Play detecta compras de prueba al verificarlas, pero no guarda esa marca en la suscripción. Ninguna fuente cubre por sí sola todos los clientes reales.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Clientes de pago confirmados" value="No disponible" detail="Pendiente de verificar entorno, pagos y cuentas internas."/><Metric label="MRR y ARR confirmados" value="No disponible" detail="Faltan precios reales verificables en todos los proveedores."/><Metric label="Nuevos clientes este mes" value="No disponible" detail="Historial de cobros incompleto."/><Metric label="Ingresos cobrados este mes" value="No disponible" detail="Consulta Contabilidad para importes conciliados por proveedor."/></div><div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Candidatos vigentes - provisional" value={data.paidCandidates} detail="Excluye internos marcados y Apple Sandbox; otros entornos pueden estar sin verificar."/><Metric label="Candidatos mensuales - provisional" value={data.monthlyCandidates}/><Metric label="Candidatos anuales - provisional" value={data.yearlyCandidates}/><Metric label="Candidatos con pago registrado" value={data.candidatesWithPayment} detail="El pago positivo no confirma modo Live ni cobertura de todas las tiendas."/></div><div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900 p-5"><p className="font-medium">Metas de clientes de pago</p><p className="mt-1 text-sm text-zinc-400">El progreso se habilitará cuando el número de clientes reales sea verificable.</p><div className="mt-4 flex flex-wrap gap-2">{goals.map(goal => <span key={goal} className="rounded-full bg-zinc-800 px-3 py-1 text-sm text-zinc-300">{goal}</span>)}</div></div></section>
-      <section><h2 className="mb-4 text-xl font-semibold">Adquisición y acceso actual</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Usuarios registrados" value={data.total} detail="Cuentas actuales, excluye eliminadas."/><Metric label="Correo verificado" value={data.verified}/><Metric label="Registros hoy" value={data.today}/><Metric label="Registros esta semana" value={data.week} detail="Desde el lunes, hora de Ciudad de México."/><Metric label="Registros este mes" value={data.month}/><Metric label="Cuentas internas identificadas" value={data.internalFieldAvailable ? data.internal : "No disponible"} detail="La clasificación histórica requiere revisión."/><Metric label="Prueba vigente" value={data.trial}/><Metric label="Prueba vencida" value={data.trialExpired} detail="Puede incluir usuarios que ahora tienen otro acceso."/><Metric label="Acceso manual vigente" value={data.manual}/><Metric label="Sin acceso vigente" value={data.noAccess}/><Metric label="Suscripciones comerciales vigentes" value={data.paidCandidates} detail="Provisional; no confirma cobro real ni excluye todas las pruebas."/><Metric label="Cancelaciones identificadas" value={data.canceled} detail="Incluye cancelación programada y estado cancelado; cobertura parcial."/></div></section>
-      <section><h2 className="mb-4 text-xl font-semibold">Activación</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Con al menos una tocada" value={data.activated} detail={data.total ? `${(100 * data.activated / data.total).toFixed(1)} % de usuarios actuales` : "Sin usuarios registrados"}/><Metric label="Con cinco o más tocadas" value={data.five}/><Metric label="En prueba con tocadas" value={data.trialActivated}/><Metric label="Clientes de pago con tocadas" value="No disponible" detail="Pendiente de confirmar clientes reales."/><Metric label="Tocadas registradas" value={data.gigTotal} detail="Registros actuales; no incluye eliminadas."/></div><div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900 p-5"><h3 className="font-medium">Distribución por tocadas</h3><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">{["0", "1", "2–4", "5–9", "10 o más"].map((label, i) => <div key={label} className="rounded-lg bg-zinc-950 p-3"><p className="text-sm text-zinc-400">{label}</p><p className="mt-1 text-xl font-semibold">{data.distribution[i]}</p></div>)}</div><p className="mt-3 text-xs text-zinc-500">Se atribuye cada tocada a quien la registró; una tocada compartida cuenta una vez.</p></div></section>
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-5"><h2 className="text-xl font-semibold">Registros diarios</h2><p className="mt-1 text-sm text-zinc-400">Cuentas actuales por fecha de registro, hora de Ciudad de México.</p><div className="mt-6 h-64">{data.daily.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={data.daily}><CartesianGrid stroke="#3f3f46" vertical={false}/><XAxis dataKey="day" tick={{ fill: "#a1a1aa", fontSize: 11 }} minTickGap={20}/><YAxis allowDecimals={false} tick={{ fill: "#a1a1aa" }}/><Tooltip contentStyle={{ background: "#18181b", border: "1px solid #3f3f46" }}/><Bar dataKey="total" name="Registros" fill="#a855f7" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer> : <p className="text-sm text-zinc-500">No hay registros en este periodo.</p>}</div></section>
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900 p-5"><h2 className="text-xl font-semibold">Conversión de prueba a pago</h2><p className="mt-2 text-sm text-zinc-400">No disponible: se requiere conservar el vencimiento original de las pruebas y confirmar el primer cobro de todos los proveedores. Las cohortes solo se incluirán cuando termine cada ventana.</p><div className="mt-4 grid gap-3 sm:grid-cols-3">{["Al finalizar", "Hasta 7 días", "Hasta 30 días"].map(x => <div key={x} className="rounded-lg bg-zinc-950 p-4"><p className="text-sm text-zinc-400">{x}</p><p className="mt-2 font-semibold">No disponible</p><p className="mt-1 text-xs text-zinc-500">Numerador y denominador no verificables</p></div>)}</div></section>
-    </>}
-  </div>;
+
+  const distribution = ["0", "1", "2–4", "5–9", "10 o más"].map((label, index) => ({
+    label,
+    usuarios: data?.distribution[index] ?? 0,
+  }));
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-8">
+      <header>
+        <p className="text-sm font-semibold uppercase tracking-widest text-purple-400">Administración</p>
+        <h1 className="mt-1 text-3xl font-bold">Métricas de negocio</h1>
+        <p className="mt-2 text-sm text-zinc-400">Usuarios, acceso y tocadas de TocadApp</p>
+      </header>
+
+      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {!data && !error && <p role="status" className="text-zinc-400">Cargando métricas…</p>}
+      {data && (
+        <>
+          <section>
+            <h2 className="mb-4 text-xl font-semibold">Usuarios y acceso</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <Metric label="Usuarios registrados" value={data.total} />
+              <Metric label="Correo verificado" value={data.verified} />
+              <Metric label="Usuarios activos" value={data.total - data.noAccess} detail="Con acceso vigente; no mide actividad en la app." />
+              <Metric label="Usuarios en prueba" value={data.trial} />
+              <Metric label="Prueba vencida" value={data.trialExpired} detail="Incluye usuarios que ahora pueden tener otro acceso." />
+              <Metric label="Acceso manual" value={data.manual} />
+              <Metric label="Sin acceso" value={data.noAccess} />
+              <Metric label="Suscripciones vigentes" value={data.paidCandidates} detail="Cifra provisional; incluye compras cuyo pago o entorno no se han confirmado." />
+            </div>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-xl font-semibold">Tocadas</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <Metric label="Con al menos una tocada" value={data.activated} />
+              <Metric label="Con cinco o más tocadas" value={data.five} />
+              <Metric label="En prueba con tocadas" value={data.trialActivated} />
+              <Metric label="Tocadas registradas" value={data.gigTotal} />
+            </div>
+          </section>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <section className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold">Registros diarios</h2>
+                <label className="text-sm text-zinc-400">
+                  <span className="sr-only">Periodo de registros diarios</span>
+                  <select value={period} onChange={event => { setError(""); setData(null); setPeriod(event.target.value); }} className="rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-white">
+                    <option value="7">Últimos 7 días</option>
+                    <option value="30">Últimos 30 días</option>
+                    <option value="90">Últimos 90 días</option>
+                    <option value="all">Desde el inicio</option>
+                  </select>
+                </label>
+              </div>
+              <div className="mt-6 h-64">
+                {data.daily.length ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.daily}>
+                      <CartesianGrid stroke="#3f3f46" vertical={false} />
+                      <XAxis dataKey="day" tick={{ fill: "#a1a1aa", fontSize: 11 }} minTickGap={20} />
+                      <YAxis allowDecimals={false} tick={{ fill: "#a1a1aa" }} />
+                      <Tooltip contentStyle={{ background: "#18181b", border: "1px solid #3f3f46" }} />
+                      <Bar dataKey="total" name="Registros" fill="#a855f7" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-sm text-zinc-500">No hay registros en este periodo.</p>}
+              </div>
+            </section>
+
+            <section className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+              <h2 className="text-xl font-semibold">Usuarios por cantidad de tocadas</h2>
+              <div className="mt-6 h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={distribution}>
+                    <CartesianGrid stroke="#3f3f46" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: "#a1a1aa", fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tick={{ fill: "#a1a1aa" }} />
+                    <Tooltip contentStyle={{ background: "#18181b", border: "1px solid #3f3f46" }} />
+                    <Bar dataKey="usuarios" name="Usuarios" fill="#a855f7" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
