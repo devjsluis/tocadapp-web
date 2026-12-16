@@ -7,6 +7,7 @@ import {
   Clock3,
   CreditCard,
   History,
+  Music2,
   RefreshCw,
   Search,
   UserRound,
@@ -64,6 +65,7 @@ export default function AdminSubscriptionsPage() {
   const [payments, setPayments] = useState<SubscriptionPayment[]>([]);
 
   const [search, setSearch] = useState("");
+  const [onlyWithGigs, setOnlyWithGigs] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadingPayments, setLoadingPayments] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -132,17 +134,16 @@ export default function AdminSubscriptionsPage() {
   const filteredUsers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
-    if (!normalizedSearch) return users;
-
     return users.filter((user) => {
-      return (
+      const matchesSearch =
         user.name.toLowerCase().includes(normalizedSearch) ||
-        user.email.toLowerCase().includes(normalizedSearch)
-      );
+        user.email.toLowerCase().includes(normalizedSearch);
+      return matchesSearch && (!onlyWithGigs || (user.gig_count ?? 0) > 0);
     });
-  }, [search, users]);
+  }, [search, users, onlyWithGigs]);
 
   const activeUsers = users.filter((user) => user.has_access).length;
+  const gigsAvailable = users.every((user) => typeof user.gig_count === "number");
 
   const handleSelectUser = (user: AdminSubscriptionUser) => {
     setSelectedUser(user);
@@ -270,6 +271,19 @@ export default function AdminSubscriptionsPage() {
                 className="border-zinc-700 bg-zinc-950 pl-10 text-white"
               />
             </div>
+            <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-zinc-300">
+              <input
+                type="checkbox"
+                checked={onlyWithGigs}
+                disabled={!gigsAvailable}
+                onChange={(event) => setOnlyWithGigs(event.target.checked)}
+                className="accent-purple-500"
+              />
+              Solo usuarios con tocadas
+            </label>
+            {!gigsAvailable && (
+              <p className="mt-2 text-xs text-zinc-500">La información de tocadas no está disponible todavía.</p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -325,6 +339,13 @@ export default function AdminSubscriptionsPage() {
 
                         {user.has_access ? "Activo" : "Sin acceso"}
                       </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-1.5 text-xs text-zinc-400">
+                      <Music2 size={14} aria-hidden="true" />
+                      {user.gig_count === undefined
+                        ? "Tocadas: sin información"
+                        : `${user.gig_count} ${user.gig_count === 1 ? "tocada registrada" : "tocadas registradas"}`}
                     </div>
 
                     {user.current_period_end && (

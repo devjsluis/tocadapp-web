@@ -17,6 +17,7 @@ export type AdminSubscriptionUser = {
   plan_name: string | null;
 
   has_access: boolean;
+  gig_count?: number;
 };
 
 export type AdminSubscriptionsResponse = {
